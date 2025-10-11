@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  geometry-in-style:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # HuggingFace tokenを.envファイルから取得
+        HF_TOKEN: ${HF_TOKEN:-}
+    image: geometry-in-style:latest
+    container_name: geometry-in-style
+    runtime: nvidia
+    restart: unless-stopped
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - CUDA_HOME=/usr/local/cuda-12.1
+      - NO_POLYSCOPE=1
+      - HF_TOKEN=${HF_TOKEN:-}
+      # X11フォワーディング用（Polyscope可視化用）
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+    volumes:
+      - .:/workspace
+      # HuggingFace cacheの永続化
+      - huggingface_cache:/root/.cache/huggingface
+      # X11ソケット（ホストのGUIを使用する場合）
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+    working_dir: /workspace
+    shm_size: '16gb'
+    stdin_open: true
+    tty: true
+    command: /bin/bash
+
+  # Polyscope可視化用の別プロファイル（X11有効）
+  geometry-in-style-gui:
+    extends: geometry-in-style
+    container_name: geometry-in-style-gui
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
+      - CUDA_HOME=/usr/local/cuda-12.1
+      - NO_POLYSCOPE=0  # Polyscopeを有効化
+      - HF_TOKEN=${HF_TOKEN:-}
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+
+volumes:
+  huggingface_cache:
+    driver: local

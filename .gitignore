@@ -1,3 +1,6 @@
 __pycache__/
 *.ini
 assets-dump/
+.env
+.dockerignore
+.env.template

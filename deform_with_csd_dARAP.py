@@ -754,10 +754,14 @@ def submain_deform_meshes_by_csd(
         stage_II = None
 
     #### gl or cuda context
-    try:
-        glctx = dr.RasterizeGLContext()
-    except RuntimeError:
+    # Use CUDA context in headless environments (NO_POLYSCOPE=1) to avoid EGL initialization
+    if os.environ.get("NO_POLYSCOPE"):
         glctx = dr.RasterizeCudaContext()
+    else:
+        try:
+            glctx = dr.RasterizeGLContext()
+        except RuntimeError:
+            glctx = dr.RasterizeCudaContext()
 
     #### load meshes and structs and nvdiffmodeling structs
     meshes_structs, pt3d_batched_meshes = load_meshes_from_dataset_cfg_and_encode_prompts(
