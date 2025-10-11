@@ -172,6 +172,7 @@ def main():
     parser.add_argument("--cpu", type=str, choices=["true", "false"], default="false")
     # ^ 'true' 'false' to be consistent with json lowercase bools which are what Thronfig parses
     parser.add_argument("--lamb", type=float, default=None)
+    parser.add_argument("--deformed_only", action="store_true", help="Show only deformed mesh, not original")
     # we expose the lambda hyperparameter at the top level argparse for ease of use
     # but all fields of are ApplySavedDeformSettings are available for CLI
     # override due to patch_from_command_line_args run during
@@ -198,14 +199,15 @@ def main():
         )
     )
 
-    psmesh = thlog.psr.register_surface_mesh("orig", patient_v, patient_f)
-    if quantity_struct.this_is == "verts_normals":
-        psmesh.add_vector_quantity(
-            "trg normals",
-            quantity_struct.tensor.cpu().detach().numpy(),
-            defined_on="vertices",
-            enabled=True,
-        )
+    if not namespace.deformed_only:
+        psmesh = thlog.psr.register_surface_mesh("orig", patient_v, patient_f)
+        if quantity_struct.this_is == "verts_normals":
+            psmesh.add_vector_quantity(
+                "trg normals",
+                quantity_struct.tensor.cpu().detach().numpy(),
+                defined_on="vertices",
+                enabled=True,
+            )
     deformed_verts_np = deformed_verts.cpu().detach().numpy()
     thlog.psr.register_surface_mesh(
         "deformed", deformed_verts_np, patient_f, material="normal"
@@ -213,6 +215,7 @@ def main():
     thlog.psr.show()
     if config.save_fname:
         igl.write_triangle_mesh(config.save_fname, deformed_verts_np, patient_f)
+        print(f"Saved deformed mesh to: {config.save_fname}")
 
 
 if __name__ == "__main__":
